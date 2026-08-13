@@ -5,6 +5,8 @@ require("dotenv").config();
 const connectDB = require("./config/db");
 const User = require("./models/User");
 const userRoutes = require("./routes/userRoutes");
+const companyRoutes = require("./routes/companyRoutes");
+const meterReadingRoutes = require("./routes/meterReadingRoutes");
 
 const app = express();
 
@@ -41,6 +43,8 @@ app.use(express.json());
 
 // Routes
 app.use("/api", userRoutes);
+app.use("/api", companyRoutes);
+app.use("/api", meterReadingRoutes);
 
 // Root route
 app.get("/", (req, res) => {

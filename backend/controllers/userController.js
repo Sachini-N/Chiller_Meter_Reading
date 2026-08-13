@@ -112,9 +112,43 @@ const deleteUser = async (req, res) => {
     }
 };
 
+// @desc    Change user password
+// @route   PUT /api/users/profile/password
+// @access  Private
+const changePassword = async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Please provide both current and new password" });
+    }
+
+    try {
+        const user = await User.findById(req.user._id);
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // Check if current password is correct
+        const isMatch = await user.comparePassword(currentPassword);
+        if (!isMatch) {
+            return res.status(400).json({ message: "Invalid current password" });
+        }
+
+        // Set the new password - pre-save hook handles hashing
+        user.password = newPassword;
+        await user.save();
+
+        res.json({ message: "Password updated successfully" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 module.exports = {
     loginUser,
     getUsers,
     createUser,
-    deleteUser
+    deleteUser,
+    changePassword
 };

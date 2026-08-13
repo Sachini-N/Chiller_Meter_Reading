@@ -4,13 +4,17 @@ const {
     loginUser,
     getUsers,
     createUser,
-    deleteUser
+    deleteUser,
+    changePassword
 } = require("../controllers/userController");
 
 const router = express.Router();
 
 // Public routes
 router.post("/auth/login", loginUser);
+
+// General protected routes
+router.put("/users/profile/password", protect, changePassword);
 
 // Admin-only protected routes
 router.get("/users", protect, adminOnly, getUsers);
