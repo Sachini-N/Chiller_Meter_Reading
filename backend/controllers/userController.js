@@ -11,20 +11,26 @@ const generateToken = (id) => {
 // @route   POST /api/auth/login
 // @access  Public
 const loginUser = async (req, res) => {
-    const { username, password } = req.body;
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({ message: "Please provide your email address" });
+    }
 
     try {
-        const user = await User.findOne({ username });
+        const user = await User.findOne({ email: email.toLowerCase().trim() });
 
-        if (user && (await user.comparePassword(password))) {
+        if (user) {
             res.json({
                 _id: user._id,
+                name: user.name,
                 username: user.username,
+                email: user.email,
                 role: user.role,
                 token: generateToken(user._id),
             });
         } else {
-            res.status(401).json({ message: "Invalid username or password" });
+            res.status(401).json({ message: "Invalid email address" });
         }
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -47,17 +53,22 @@ const getUsers = async (req, res) => {
 // @route   POST /api/users
 // @access  Private/Admin
 const createUser = async (req, res) => {
-    const { username, password, role } = req.body;
+    const { name, username, email, role } = req.body;
 
-    if (!username || !password) {
-        return res.status(400).json({ message: "Please provide both username and password" });
+    if (!name || !username || !email) {
+        return res.status(400).json({ message: "Please provide name, username, and email" });
     }
 
     try {
         // Check if user already exists
-        const userExists = await User.findOne({ username });
+        const userExists = await User.findOne({ 
+            $or: [
+                { email: email.toLowerCase().trim() },
+                { username: username.toLowerCase().trim() }
+            ] 
+        });
         if (userExists) {
-            return res.status(400).json({ message: "User already exists" });
+            return res.status(400).json({ message: "User with this email or username already exists" });
         }
 
         // Enforce the 3-user system limit (Admin + 2 users)
@@ -70,14 +81,17 @@ const createUser = async (req, res) => {
 
         // Create the user
         const newUser = await User.create({
-            username,
-            password,
+            name,
+            username: username.toLowerCase().trim(),
+            email: email.toLowerCase().trim(),
             role: role || "user"
         });
 
         res.status(201).json({
             _id: newUser._id,
+            name: newUser.name,
             username: newUser.username,
+            email: newUser.email,
             role: newUser.role,
             createdAt: newUser.createdAt
         });
@@ -112,14 +126,14 @@ const deleteUser = async (req, res) => {
     }
 };
 
-// @desc    Change user password
-// @route   PUT /api/users/profile/password
+// @desc    Update user profile details
+// @route   PUT /api/users/profile
 // @access  Private
-const changePassword = async (req, res) => {
-    const { currentPassword, newPassword } = req.body;
+const updateProfile = async (req, res) => {
+    const { name, username, email } = req.body;
 
-    if (!currentPassword || !newPassword) {
-        return res.status(400).json({ message: "Please provide both current and new password" });
+    if (!name || !username || !email) {
+        return res.status(400).json({ message: "Please provide name, username, and email" });
     }
 
     try {
@@ -129,17 +143,35 @@ const changePassword = async (req, res) => {
             return res.status(404).json({ message: "User not found" });
         }
 
-        // Check if current password is correct
-        const isMatch = await user.comparePassword(currentPassword);
-        if (!isMatch) {
-            return res.status(400).json({ message: "Invalid current password" });
+        // Check if username is already taken by another user
+        if (username.toLowerCase().trim() !== user.username) {
+            const usernameExists = await User.findOne({ username: username.toLowerCase().trim() });
+            if (usernameExists) {
+                return res.status(400).json({ message: "Username is already in use" });
+            }
+            user.username = username.toLowerCase().trim();
         }
 
-        // Set the new password - pre-save hook handles hashing
-        user.password = newPassword;
+        // Check if email is already taken by another user
+        if (email.toLowerCase().trim() !== user.email) {
+            const emailExists = await User.findOne({ email: email.toLowerCase().trim() });
+            if (emailExists) {
+                return res.status(400).json({ message: "Email is already in use" });
+            }
+            user.email = email.toLowerCase().trim();
+        }
+
+        user.name = name;
         await user.save();
 
-        res.json({ message: "Password updated successfully" });
+        res.json({
+            _id: user._id,
+            name: user.name,
+            username: user.username,
+            email: user.email,
+            role: user.role,
+            token: generateToken(user._id)
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -150,5 +182,5 @@ module.exports = {
     getUsers,
     createUser,
     deleteUser,
-    changePassword
+    updateProfile
 };

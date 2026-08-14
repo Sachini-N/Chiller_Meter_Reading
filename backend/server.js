@@ -20,14 +20,14 @@ const initApp = async () => {
         if (!adminExists) {
             console.log("No admin found. Seeding default admin user...");
             await User.create({
-                username: process.env.admin_username,
-                password: process.env.admin_password, // Will be hashed automatically by pre-save hook
-                role: "admin"
+                name: process.env.ADMIN_NAME || "System Administrator",
+                username: process.env.ADMIN_USERNAME || "admin",
+                email: process.env.ADMIN_EMAIL || "admin@chiller.com",
+                role: process.env.ADMIN_ROLE || "admin"
             });
             console.log("----------------------------------------");
             console.log("Default admin seeded successfully!");
-            console.log("Username: admin");
-            console.log("Password: admin123");
+            console.log(`Email: ${process.env.ADMIN_EMAIL || "admin@chiller.com"}`);
             console.log("----------------------------------------");
         }
     } catch (error) {

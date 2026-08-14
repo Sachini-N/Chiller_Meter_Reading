@@ -26,15 +26,15 @@ function App() {
     }
   });
 
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Admin Dashboard State
   const [usersList, setUsersList] = useState([]);
+  const [newName, setNewName] = useState("");
   const [newUsername, setNewUsername] = useState("");
-  const [newPassword, setNewPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("user");
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
@@ -42,9 +42,9 @@ function App() {
 
   // Tab & Profile/Security States
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [profileNewPassword, setProfileNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
   const [profileError, setProfileError] = useState("");
   const [profileSuccess, setProfileSuccess] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
@@ -98,6 +98,10 @@ function App() {
 
   useEffect(() => {
     if (user) {
+      setProfileName(user.name || "");
+      setProfileUsername(user.username || "");
+      setProfileEmail(user.email || "");
+
       if (user.role === "admin") {
         fetchUsers();
       }
@@ -139,7 +143,7 @@ function App() {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ email })
       });
 
       const data = await res.json();
@@ -147,10 +151,9 @@ function App() {
       if (res.ok) {
         localStorage.setItem("chiller_user", JSON.stringify(data));
         setUser(data);
-        setUsername("");
-        setPassword("");
+        setEmail("");
       } else {
-        setLoginError(data.message || "Invalid username or password");
+        setLoginError(data.message || "Invalid email address");
       }
     } catch (err) {
       setLoginError("Failed to connect to backend server");
@@ -164,8 +167,8 @@ function App() {
     setActionError("");
     setActionSuccess("");
 
-    if (!newUsername.trim() || !newPassword.trim()) {
-      setActionError("Please provide both username and password");
+    if (!newName.trim() || !newUsername.trim() || !newEmail.trim()) {
+      setActionError("Please provide name, username, and email");
       return;
     }
 
@@ -177,8 +180,9 @@ function App() {
           "Authorization": `Bearer ${user.token}`
         },
         body: JSON.stringify({
+          name: newName.trim(),
           username: newUsername.trim(),
-          password: newPassword.trim(),
+          email: newEmail.trim(),
           role: newUserRole
         })
       });
@@ -186,9 +190,10 @@ function App() {
       const data = await res.json();
 
       if (res.ok) {
-        setActionSuccess(`User "${data.username}" created successfully!`);
+        setActionSuccess(`User "${data.name}" created successfully!`);
+        setNewName("");
         setNewUsername("");
-        setNewPassword("");
+        setNewEmail("");
         setNewUserRole("user");
         fetchUsers();
       } else {
@@ -235,45 +240,50 @@ function App() {
     setActiveTab("dashboard");
   };
 
-  const handleChangePassword = async (e) => {
+  const handleUpdateProfile = async (e) => {
     e.preventDefault();
     setProfileError("");
     setProfileSuccess("");
 
-    if (profileNewPassword !== confirmPassword) {
-      setProfileError("New passwords do not match.");
-      return;
-    }
-
-    if (profileNewPassword.length < 4) {
-      setProfileError("Password must be at least 4 characters long.");
+    if (!profileName.trim() || !profileUsername.trim() || !profileEmail.trim()) {
+      setProfileError("Please provide name, username, and email");
       return;
     }
 
     setUpdatingPassword(true);
 
     try {
-      const res = await fetch(`${API_BASE}/users/profile/password`, {
+      const res = await fetch(`${API_BASE}/users/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${user.token}`
         },
-        body: JSON.stringify({ currentPassword, newPassword: profileNewPassword })
+        body: JSON.stringify({
+          name: profileName.trim(),
+          username: profileUsername.trim(),
+          email: profileEmail.trim()
+        })
       });
 
       const data = await res.json();
 
       if (res.ok) {
-        setProfileSuccess("Password updated successfully!");
-        setCurrentPassword("");
-        setProfileNewPassword("");
-        setConfirmPassword("");
+        setProfileSuccess("Profile updated successfully!");
+        const updatedUser = {
+          ...user,
+          name: data.name,
+          username: data.username,
+          email: data.email,
+          token: data.token || user.token
+        };
+        localStorage.setItem("chiller_user", JSON.stringify(updatedUser));
+        setUser(updatedUser);
       } else {
-        setProfileError(data.message || "Failed to update password");
+        setProfileError(data.message || "Failed to update profile");
       }
     } catch (err) {
-      setProfileError("Connection error while updating password");
+      setProfileError("Connection error while updating profile");
     } finally {
       setUpdatingPassword(false);
     }
@@ -573,28 +583,14 @@ function App() {
             )}
 
             <div className="form-group">
-              <label htmlFor="username">Username</label>
+              <label htmlFor="email">Email Address</label>
               <div className="input-wrapper">
                 <input
-                  type="text"
-                  id="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter admin or user username"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="password">Password</label>
-              <div className="input-wrapper">
-                <input
-                  type="password"
-                  id="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  type="email"
+                  id="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email address"
                   required
                 />
               </div>
@@ -605,7 +601,7 @@ function App() {
             </button>
           </form>
           <div className="login-footer">
-            <p>Default credentials: <strong>admin</strong> / <strong>admin123</strong></p>
+            <p>Default credentials: <strong>admin@chiller.com</strong></p>
           </div>
         </div>
       </div>
@@ -617,7 +613,12 @@ function App() {
   return (
     <div className="app-container authenticated">
       <header className="app-header">
-        <div className="header-brand">
+        <div
+          className="header-brand"
+          style={{ cursor: "pointer" }}
+          onClick={() => { setActiveTab("dashboard"); setProfileError(""); setProfileSuccess(""); }}
+          title="Return to Dashboard"
+        >
           <div className="logo-badge-small">⚡</div>
           <div>
             <h1>Chiller Meter Portal</h1>
@@ -625,10 +626,23 @@ function App() {
           </div>
         </div>
         <div className="header-user">
-          <div className="user-profile">
-            <div className="avatar">{user.username.substring(0, 2).toUpperCase()}</div>
+          <div
+            className="user-profile"
+            style={{ cursor: "pointer" }}
+            onClick={() => {
+              if (activeTab === "profile") {
+                setActiveTab("dashboard");
+              } else {
+                setActiveTab("profile");
+                setProfileError("");
+                setProfileSuccess("");
+              }
+            }}
+            title="View Profile Details"
+          >
+            <div className="avatar">{(user.name || user.username || "").substring(0, 2).toUpperCase()}</div>
             <div className="user-details">
-              <span className="user-name">{user.username}</span>
+              <span className="user-name">{user.name || user.username}</span>
               <span className="user-role-label">{user.role}</span>
             </div>
           </div>
@@ -638,67 +652,47 @@ function App() {
         </div>
       </header>
 
-      <div className="tab-navigation">
-        <button 
-          className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
-          onClick={() => { setActiveTab('dashboard'); setProfileError(''); setProfileSuccess(''); setCompanyError(''); setCompanySuccess(''); setReadingError(''); setReadingSuccess(''); }}
-        >
-          {user.role === 'admin' ? 'Reports Dashboard' : 'Home Workspace'}
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'companies' ? 'active' : ''}`}
-          onClick={() => { setActiveTab('companies'); setProfileError(''); setProfileSuccess(''); setCompanyError(''); setCompanySuccess(''); setReadingError(''); setReadingSuccess(''); }}
-        >
-          Companies
-        </button>
-        {user.role === 'admin' && (
-          <button 
+      {user.role === "admin" && (
+        <div className="tab-navigation">
+          <button
+            className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('dashboard'); setProfileError(''); setProfileSuccess(''); setCompanyError(''); setCompanySuccess(''); setReadingError(''); setReadingSuccess(''); }}
+          >
+            Meter Readings
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'companies' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('companies'); setProfileError(''); setProfileSuccess(''); setCompanyError(''); setCompanySuccess(''); setReadingError(''); setReadingSuccess(''); }}
+          >
+            Companies
+          </button>
+          <button
             className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
             onClick={() => { setActiveTab('users'); setProfileError(''); setProfileSuccess(''); setCompanyError(''); setCompanySuccess(''); setReadingError(''); setReadingSuccess(''); }}
           >
             User Management
           </button>
-        )}
-        <button 
-          className={`tab-btn ${activeTab === 'profile' ? 'active' : ''}`}
-          onClick={() => { setActiveTab('profile'); setProfileError(''); setProfileSuccess(''); setCompanyError(''); setCompanySuccess(''); setReadingError(''); setReadingSuccess(''); }}
-        >
-          Profile & Security
-        </button>
-      </div>
+        </div>
+      )}
 
       <main className="app-main">
         {activeTab === "profile" ? (
           <div className="profile-container">
-            <div className="profile-grid">
+            <div className="profile-grid" style={{ display: "block" }}>
               {/* Profile Details Card */}
-              <div className="card profile-card">
-                <h3>My Profile</h3>
-                <p className="section-desc">View your account details and credentials.</p>
-                <div className="profile-details-list">
-                  <div className="profile-detail-item">
-                    <span className="detail-label">Username</span>
-                    <span className="detail-value">{user.username}</span>
-                  </div>
-                  <div className="profile-detail-item">
-                    <span className="detail-label">System Role</span>
-                    <span className="detail-value">
-                      <span className={`role-badge ${user.role}`}>{user.role}</span>
-                    </span>
-                  </div>
-                  <div className="profile-detail-item">
-                    <span className="detail-label">Account Status</span>
-                    <span className="detail-value">
-                      <span className="status-badge active">Active</span>
-                    </span>
-                  </div>
+              <div className="card profile-card" style={{ maxWidth: "600px", margin: "0 auto", width: "100%" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                  <h3 style={{ margin: 0 }}>My Profile</h3>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setActiveTab("dashboard")}
+                    style={{ padding: "6px 14px", fontSize: "13px" }}
+                  >
+                    ← Back to Dashboard
+                  </button>
                 </div>
-              </div>
-
-              {/* Change Password Card */}
-              <div className="card password-card">
-                <h3>Change Password</h3>
-                <p className="section-desc">Enter your current password and set a new one.</p>
+                <p className="section-desc">View and manage your personal account details.</p>
 
                 {profileError && (
                   <div className="alert alert-danger">
@@ -711,111 +705,61 @@ function App() {
                   </div>
                 )}
 
-                <form onSubmit={handleChangePassword} className="dashboard-form">
+                <form onSubmit={handleUpdateProfile} className="dashboard-form" style={{ marginTop: "20px" }}>
                   <div className="form-group">
-                    <label>Current Password</label>
+                    <label>Name</label>
                     <input
-                      type="password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="••••••••"
+                      type="text"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      placeholder="Enter your name"
                       required
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>New Password</label>
+                    <label>Username</label>
                     <input
-                      type="password"
-                      value={profileNewPassword}
-                      onChange={(e) => setProfileNewPassword(e.target.value)}
-                      placeholder="••••••••"
+                      type="text"
+                      value={profileUsername}
+                      onChange={(e) => setProfileUsername(e.target.value)}
+                      placeholder="Enter your username"
                       required
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>Confirm New Password</label>
+                    <label>Email Address</label>
                     <input
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="••••••••"
+                      type="email"
+                      value={profileEmail}
+                      onChange={(e) => setProfileEmail(e.target.value)}
+                      placeholder="Enter your email"
                       required
                     />
                   </div>
 
-                  <button 
-                    type="submit" 
-                    className="btn-primary" 
+                  <div className="form-group">
+                    <label>System Role</label>
+                    <input
+                      type="text"
+                      value={user.role === "admin" ? "Admin (Full Access)" : "User (Standard Access)"}
+                      disabled
+                      style={{ opacity: 0.7, cursor: "not-allowed" }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="btn-primary"
                     disabled={updatingPassword}
+                    style={{ width: "100%", padding: "14px", marginTop: "10px" }}
                   >
-                    {updatingPassword ? "Updating Password..." : "Update Password"}
+                    {updatingPassword ? "Saving Changes..." : "Save Profile Details"}
                   </button>
                 </form>
               </div>
             </div>
-            {user.role !== "admin" && (
-              <div className="card list-card" style={{ marginTop: "24px" }}>
-                <div className="list-card-header">
-                  <h3>My Recorded Readings History</h3>
-                  <span className="user-count-pill">
-                    {readingsList.filter(r => r.recordedBy?._id === user._id).length} entries
-                  </span>
-                </div>
-                <div className="user-table-wrapper">
-                  <table className="user-table">
-                    <thead>
-                      <tr>
-                        <th>Company</th>
-                        <th>Panel Readings</th>
-                        <th>Reading Date & Time</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {readingsList.filter(r => r.recordedBy?._id === user._id).length === 0 ? (
-                        <tr>
-                          <td colSpan="3" className="text-center text-muted">
-                            You have not recorded any meter readings yet.
-                          </td>
-                        </tr>
-                      ) : (
-                        readingsList
-                          .filter(r => r.recordedBy?._id === user._id)
-                          .map((r) => (
-                            <tr key={r._id}>
-                              <td>
-                                <span className="table-username">{r.company?.name || "Unknown Company"}</span>
-                              </td>
-                              <td>
-                                <div className="reading-badge-group">
-                                  <div className="reading-badge-row">
-                                    <span className="reading-badge">P1 Daikin: {r.daikinPanel1}</span>
-                                    <span className="reading-badge">P1 Dunham-Bush: {r.dunhamBushPanel1}</span>
-                                  </div>
-                                  <div className="reading-badge-row">
-                                    <span className="reading-badge">P2 Daikin: {r.daikinPanel2}</span>
-                                    <span className="reading-badge">P2 Dunham-Bush: {r.dunhamBushPanel2}</span>
-                                  </div>
-                                  <div className="reading-badge-row">
-                                    <span className="reading-badge" style={{ borderColor: "#1d63d3", color: "#1d63d3" }}>Cooling Tower: {r.coolingTower}</span>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="text-muted">
-                                <div style={{ fontWeight: "600", color: "var(--text-heading)" }}>{formatDate(r.readingDate)} at {r.readingTime}</div>
-                                <small style={{ fontSize: "11px", display: "block", marginTop: "2px" }}>
-                                  Submitted: {new Date(r.createdAt).toLocaleString()}
-                                </small>
-                              </td>
-                            </tr>
-                          ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
           </div>
         ) : activeTab === "companies" ? (
           <div className="profile-container">
@@ -850,9 +794,9 @@ function App() {
                         />
                       </div>
 
-                      <button 
-                        type="submit" 
-                        className="btn-primary" 
+                      <button
+                        type="submit"
+                        className="btn-primary"
                         disabled={creatingCompany}
                       >
                         {creatingCompany ? "Adding..." : "Add Company"}
@@ -937,32 +881,8 @@ function App() {
         ) : activeTab === "users" ? (
           user.role === "admin" ? (
             <div className="dashboard-grid">
-              {/* Left Column: Stats & Add User Form */}
+              {/* Left Column: Add User Form */}
               <div className="dashboard-sidebar">
-                {/* System User Limits Card */}
-                <div className="card stats-card">
-                  <h3>System Capacity</h3>
-                  <div className="slots-visual">
-                    <div className="progress-ring-container">
-                      <span className="slots-ratio">{occupiedSlots} / 3</span>
-                      <span className="slots-label">Users Registered</span>
-                    </div>
-                    <div className="progress-bar-bg">
-                      <div
-                        className={`progress-bar-fill ${
-                          occupiedSlots >= 3 ? "danger" : occupiedSlots === 2 ? "warning" : "success"
-                        }`}
-                        style={{ width: `${(occupiedSlots / 3) * 100}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                  <p className="limit-info">
-                    {occupiedSlots >= 3 
-                      ? "⚠️ Maximum 3 users reached. Delete a user to add a new one." 
-                      : `You can add ${3 - occupiedSlots} more user${3 - occupiedSlots > 1 ? "s" : ""}.`}
-                  </p>
-                </div>
-
                 {/* Add User Card */}
                 <div className="card form-card">
                   <h3>Add User to System</h3>
@@ -981,24 +901,36 @@ function App() {
 
                   <form onSubmit={handleCreateUser} className="dashboard-form">
                     <div className="form-group">
-                      <label>Username</label>
+                      <label>Name</label>
                       <input
                         type="text"
-                        value={newUsername}
-                        onChange={(e) => setNewUsername(e.target.value)}
-                        placeholder="e.g. operator_john"
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        placeholder="e.g. John Doe"
                         disabled={occupiedSlots >= 3}
                         required
                       />
                     </div>
 
                     <div className="form-group">
-                      <label>Password</label>
+                      <label>Username</label>
                       <input
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="••••••••"
+                        type="text"
+                        value={newUsername}
+                        onChange={(e) => setNewUsername(e.target.value)}
+                        placeholder="e.g. john_doe"
+                        disabled={occupiedSlots >= 3}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label>Email Address</label>
+                      <input
+                        type="email"
+                        value={newEmail}
+                        onChange={(e) => setNewEmail(e.target.value)}
+                        placeholder="e.g. john@company.com"
                         disabled={occupiedSlots >= 3}
                         required
                       />
@@ -1016,9 +948,9 @@ function App() {
                       </select>
                     </div>
 
-                    <button 
-                      type="submit" 
-                      className="btn-primary" 
+                    <button
+                      type="submit"
+                      className="btn-primary"
                       disabled={occupiedSlots >= 3}
                     >
                       Register User
@@ -1034,7 +966,7 @@ function App() {
                     <h3>Authorized Users</h3>
                     <span className="user-count-pill">{occupiedSlots} user{occupiedSlots !== 1 && 's'}</span>
                   </div>
-                  
+
                   <div className="user-table-wrapper">
                     <table className="user-table">
                       <thead>
@@ -1050,10 +982,15 @@ function App() {
                           <tr key={u._id} className={u._id === user._id ? "current-user-row" : ""}>
                             <td>
                               <div className="table-user-info">
-                                <div className="table-avatar">{u.username.substring(0, 2).toUpperCase()}</div>
-                                <span className="table-username">
-                                  {u.username} {u._id === user._id && <span className="self-tag">(You)</span>}
-                                </span>
+                                <div className="table-avatar">{(u.name || u.username).substring(0, 2).toUpperCase()}</div>
+                                <div>
+                                  <div className="table-username" style={{ fontWeight: 600 }}>
+                                    {u.name || "No Name"} {u._id === user._id && <span className="self-tag">(You)</span>}
+                                  </div>
+                                  <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
+                                    @{u.username} • {u.email}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                             <td>
@@ -1099,17 +1036,12 @@ function App() {
             <div className="limited-access-view">
               <div className="card limited-card">
                 <div className="limited-icon">🛡️</div>
-                <h2>Welcome, {user.username}!</h2>
+                <h2>Welcome, {user.name || user.username}!</h2>
                 <p className="limited-role-badge">Standard User Account</p>
-                
+
                 <div className="limited-message">
                   <p><strong>Access Restrictions:</strong> Only administrators can add, modify, or remove users from the Chiller Meter Reading system.</p>
                   <p>Please contact your system administrator if you require account updates or credential adjustments.</p>
-                </div>
-                
-                <div className="system-limit-highlight">
-                  <span>System Configuration Limit:</span>
-                  <strong>3 Active Users Max</strong>
                 </div>
               </div>
             </div>
@@ -1176,8 +1108,8 @@ function App() {
                     </div>
 
                     <div style={{ display: "flex", gap: "10px" }}>
-                      <button 
-                        className="btn-secondary" 
+                      <button
+                        className="btn-secondary"
                         onClick={() => {
                           setReportCompanyId("");
                           setReportMonth("");
@@ -1186,19 +1118,12 @@ function App() {
                       >
                         Reset
                       </button>
-                      <button 
-                        className="btn-primary" 
+                      <button
+                        className="btn-primary"
                         onClick={exportReportToPDF}
                         style={{ padding: "12px 20px" }}
                       >
                         Export PDF
-                      </button>
-                      <button 
-                        className="btn-secondary" 
-                        onClick={() => window.print()}
-                        style={{ padding: "12px 20px" }}
-                      >
-                        Print Report
                       </button>
                     </div>
                   </div>
@@ -1282,8 +1207,8 @@ function App() {
                                   </td>
                                   <td>
                                     <div className="table-user-info">
-                                      <div className="table-avatar">{r.recordedBy?.username.substring(0, 2).toUpperCase() || "??"}</div>
-                                      <span className="table-username">{r.recordedBy?.username || "Deleted User"}</span>
+                                      <div className="table-avatar">{(r.recordedBy?.name || r.recordedBy?.username || "??").substring(0, 2).toUpperCase()}</div>
+                                      <span className="table-username">{r.recordedBy?.name || r.recordedBy?.username || "Deleted User"}</span>
                                     </div>
                                   </td>
                                   <td className="text-muted">
@@ -1323,8 +1248,8 @@ function App() {
                       companiesList.map((c) => {
                         const isSelected = selectedCompanyForReading?._id === c._id;
                         return (
-                          <div 
-                            key={c._id} 
+                          <div
+                            key={c._id}
                             onClick={() => {
                               setSelectedCompanyForReading(c);
                               setSelectedCompanyId(c._id);
@@ -1348,7 +1273,7 @@ function App() {
                               {c.name.substring(0, 2).toUpperCase()}
                             </div>
                             <h4 style={{ margin: "0 0 12px 0", color: "var(--text-heading)" }}>{c.name}</h4>
-                            <button 
+                            <button
                               className={isSelected ? "btn-primary" : "btn-secondary"}
                               style={{ width: "100%", padding: "8px 12px", fontSize: "12px" }}
                             >
@@ -1367,16 +1292,16 @@ function App() {
                     <div className="datetime-row">
                       <div className="datetime-input-group">
                         <label>Date</label>
-                        <input 
-                          type="date" 
+                        <input
+                          type="date"
                           value={readingDate}
                           onChange={(e) => setReadingDate(e.target.value)}
                         />
                       </div>
                       <div className="datetime-input-group">
                         <label>Time</label>
-                        <input 
-                          type="time" 
+                        <input
+                          type="time"
                           value={readingTime}
                           onChange={(e) => setReadingTime(e.target.value)}
                         />
@@ -1407,19 +1332,19 @@ function App() {
                         <div className="panel-section">
                           <div className="panel-title">Panel 1</div>
                           <div className="panel-inputs">
-                            <input 
-                              type="number" 
+                            <input
+                              type="number"
                               step="any"
-                              placeholder="Daikin Meter Reading" 
+                              placeholder="Daikin Meter Reading"
                               className="meter-reading-input"
                               value={daikinPanel1}
                               onChange={(e) => setDaikinPanel1(e.target.value)}
                               required
                             />
-                            <input 
-                              type="number" 
+                            <input
+                              type="number"
                               step="any"
-                              placeholder="Dunham-Bush Meter Reading" 
+                              placeholder="Dunham-Bush Meter Reading"
                               className="meter-reading-input"
                               value={dunhamBushPanel1}
                               onChange={(e) => setDunhamBushPanel1(e.target.value)}
@@ -1431,19 +1356,19 @@ function App() {
                         <div className="panel-section">
                           <div className="panel-title">Panel 2</div>
                           <div className="panel-inputs">
-                            <input 
-                              type="number" 
+                            <input
+                              type="number"
                               step="any"
-                              placeholder="Daikin Meter Reading" 
+                              placeholder="Daikin Meter Reading"
                               className="meter-reading-input"
                               value={daikinPanel2}
                               onChange={(e) => setDaikinPanel2(e.target.value)}
                               required
                             />
-                            <input 
-                              type="number" 
+                            <input
+                              type="number"
                               step="any"
-                              placeholder="Dunham-Bush Meter Reading" 
+                              placeholder="Dunham-Bush Meter Reading"
                               className="meter-reading-input"
                               value={dunhamBushPanel2}
                               onChange={(e) => setDunhamBushPanel2(e.target.value)}
@@ -1455,10 +1380,10 @@ function App() {
                         <div className="panel-section">
                           <div className="panel-title">Cooling Tower</div>
                           <div className="panel-inputs">
-                            <input 
-                              type="number" 
+                            <input
+                              type="number"
                               step="any"
-                              placeholder="Cooling Tower Meter Reading" 
+                              placeholder="Cooling Tower Meter Reading"
                               className="meter-reading-input"
                               value={coolingTower}
                               onChange={(e) => setCoolingTower(e.target.value)}
@@ -1467,8 +1392,8 @@ function App() {
                           </div>
                         </div>
 
-                        <button 
-                          type="submit" 
+                        <button
+                          type="submit"
                           className="submit-btn-full"
                           disabled={submittingReading}
                         >
@@ -1477,10 +1402,10 @@ function App() {
                           </svg>
                           Submit Reading
                         </button>
-                        
-                        <button 
-                          type="button" 
-                          className="btn-secondary" 
+
+                        <button
+                          type="button"
+                          className="btn-secondary"
                           onClick={() => setSelectedCompanyForReading(null)}
                           style={{ width: "100%", marginTop: "12px", padding: "14px", borderRadius: "9999px" }}
                         >
@@ -1549,8 +1474,8 @@ function App() {
                                 </td>
                                 <td>
                                   <div className="table-user-info">
-                                    <div className="table-avatar">{r.recordedBy?.username.substring(0, 2).toUpperCase() || "??"}</div>
-                                    <span className="table-username">{r.recordedBy?.username} (You)</span>
+                                    <div className="table-avatar">{(r.recordedBy?.name || r.recordedBy?.username || "??").substring(0, 2).toUpperCase()}</div>
+                                    <span className="table-username">{r.recordedBy?.name || r.recordedBy?.username || "Deleted User"} (You)</span>
                                   </div>
                                 </td>
                                 <td className="text-muted">
@@ -1600,7 +1525,7 @@ function App() {
           </div>
         )}
       </main>
-      
+
       {deleteUserTarget && (
         <div className="modal-overlay">
           <div className="modal-card">
@@ -1612,14 +1537,14 @@ function App() {
               <p className="modal-warning-text">This action cannot be undone.</p>
             </div>
             <div className="modal-actions">
-              <button 
-                className="btn-secondary" 
+              <button
+                className="btn-secondary"
                 onClick={() => setDeleteUserTarget(null)}
               >
                 Cancel
               </button>
-              <button 
-                className="btn-danger" 
+              <button
+                className="btn-danger"
                 onClick={confirmDeleteUser}
               >
                 Delete User
@@ -1640,14 +1565,14 @@ function App() {
               <p className="modal-warning-text">This action cannot be undone.</p>
             </div>
             <div className="modal-actions">
-              <button 
-                className="btn-secondary" 
+              <button
+                className="btn-secondary"
                 onClick={() => setDeleteCompanyTarget(null)}
               >
                 Cancel
               </button>
-              <button 
-                className="btn-danger" 
+              <button
+                className="btn-danger"
                 onClick={confirmDeleteCompany}
               >
                 Delete Company
@@ -1666,7 +1591,7 @@ function App() {
             <form onSubmit={handleUpdateReading}>
               <div className="modal-body" style={{ textAlign: "left", maxHeight: "60vh", overflowY: "auto", paddingRight: "8px" }}>
                 <p style={{ marginBottom: "16px" }}>Updating meter reading for company: <strong>{editingReading.company?.name}</strong></p>
-                
+
                 <div style={{ display: "flex", gap: "12px", marginBottom: "16px" }}>
                   <div className="form-group" style={{ flex: 1 }}>
                     <label>Reading Date</label>
@@ -1751,9 +1676,9 @@ function App() {
                 </div>
               </div>
               <div className="modal-actions">
-                <button 
+                <button
                   type="button"
-                  className="btn-secondary" 
+                  className="btn-secondary"
                   onClick={() => {
                     setEditingReading(null);
                     setEditingDaikinPanel1("");
@@ -1767,9 +1692,9 @@ function App() {
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   type="submit"
-                  className="btn-primary" 
+                  className="btn-primary"
                 >
                   Save Changes
                 </button>
@@ -1790,14 +1715,14 @@ function App() {
               <p className="modal-warning-text">This action cannot be undone.</p>
             </div>
             <div className="modal-actions">
-              <button 
-                className="btn-secondary" 
+              <button
+                className="btn-secondary"
                 onClick={() => setDeleteReadingTarget(null)}
               >
                 Cancel
               </button>
-              <button 
-                className="btn-danger" 
+              <button
+                className="btn-danger"
                 onClick={handleDeleteReading}
               >
                 Delete Reading
