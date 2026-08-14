@@ -937,4 +937,222 @@ body {
   border: 1px solid rgba(16, 185, 129, 0.2);
 }
 
+/* Selectable company cards */
+.company-card-selectable {
+  transition: all 0.2s ease;
+}
+
+.company-card-selectable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+  border-color: var(--primary) !important;
+}
+
+/* Premium Meter Reading Entry Form styles */
+.meter-reading-form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.datetime-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+}
+
+.datetime-input-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.datetime-input-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  background: var(--bg-main);
+  padding: 0 6px;
+  z-index: 1;
+}
+
+.datetime-input-group input {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.datetime-input-group input:focus {
+  border-color: var(--primary);
+}
+
+.meter-reading-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+}
+
+.meter-reading-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.meter-reading-card-header svg {
+  color: #1d63d3;
+}
+
+.meter-reading-card-header h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1d63d3;
+  margin: 0;
+}
+
+.panel-section {
+  margin-bottom: 20px;
+}
+
+.panel-section:last-of-type {
+  margin-bottom: 0;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #1d63d3;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.panel-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.meter-reading-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  font-size: 15px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.meter-reading-input:focus {
+  border-color: #1d63d3;
+  background-color: var(--bg-card);
+  box-shadow: 0 0 0 3px rgba(29, 99, 211, 0.1);
+}
+
+.submit-btn-full {
+  width: 100%;
+  padding: 16px;
+  border-radius: 9999px;
+  background-color: #0b57d0;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(11, 87, 208, 0.2);
+  transition: all 0.2s;
+  margin-top: 16px;
+}
+
+.submit-btn-full:hover:not(:disabled) {
+  background-color: #084bb9;
+  box-shadow: 0 6px 16px rgba(11, 87, 208, 0.3);
+}
+
+.submit-btn-full:disabled {
+  background-color: var(--border-color);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Detail view of readings in the log/table */
+.reading-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.reading-details-item {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--border-color);
+  padding-bottom: 4px;
+}
+
+.reading-details-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.reading-details-label {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.reading-details-value {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.reading-badge-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.reading-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reading-badge {
+  font-size: 11px;
+  font-weight: 600;
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+
 
