@@ -9,7 +9,7 @@ const getMeterReadings = async (req, res) => {
     try {
         const readings = await MeterReading.find({})
             .populate("company", "name")
-            .populate("recordedBy", "username")
+            .populate("recordedBy", "name username email")
             .sort({ createdAt: -1 });
         res.json(readings);
     } catch (error) {
@@ -84,7 +84,7 @@ const createMeterReading = async (req, res) => {
         // Populate details before sending response
         const populatedReading = await MeterReading.findById(newReading._id)
             .populate("company", "name")
-            .populate("recordedBy", "username");
+            .populate("recordedBy", "name username email");
 
         res.status(201).json(populatedReading);
     } catch (error) {
@@ -152,7 +152,7 @@ const updateMeterReading = async (req, res) => {
 
         const populatedReading = await MeterReading.findById(existingReading._id)
             .populate("company", "name")
-            .populate("recordedBy", "username");
+            .populate("recordedBy", "name username email");
 
         res.json(populatedReading);
     } catch (error) {
@@ -197,7 +197,7 @@ const exportReadingsPDF = async (req, res) => {
 
         const readings = await MeterReading.find(query)
             .populate('company')
-            .populate('recordedBy', 'username')
+            .populate('recordedBy', 'name username email')
             .sort({ readingDate: -1, readingTime: -1 });
 
         let filteredReadings = readings;
@@ -331,7 +331,7 @@ const exportReadingsPDF = async (req, res) => {
             doc.text((r.daikinPanel2 ?? 0).toString(), 480, y + 6, { width: 65, align: 'center' });
             doc.text((r.dunhamBushPanel2 ?? 0).toString(), 545, y + 6, { width: 65, align: 'center' });
             doc.text((r.coolingTower ?? 0).toString(), 610, y + 6, { width: 90, align: 'center' });
-            doc.text(r.recordedBy?.username || 'Deleted User', 700, y + 6, { width: 112, align: 'center' });
+            doc.text(r.recordedBy?.name || r.recordedBy?.username || 'Deleted User', 700, y + 6, { width: 112, align: 'center' });
 
             y += 22;
         });
